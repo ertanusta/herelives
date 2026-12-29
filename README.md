@@ -26,7 +26,15 @@ A project counts as private unless GitHub says it is public. On a Mac, Desktop, 
 
 ## Install
 
-You need `git`. With [Rust](https://rustup.rs):
+You need `git`. Download the file for your computer; it needs nothing else:
+
+```sh
+# macos-arm64 (Apple silicon), macos-x86_64 (Intel), linux-x86_64 or linux-arm64
+curl -fL https://github.com/ertanusta/herelives/releases/latest/download/herelives-macos-arm64.tar.gz | tar -xz herelives
+sudo mkdir -p /usr/local/bin && sudo mv herelives /usr/local/bin/
+```
+
+Or with [Rust](https://rustup.rs):
 
 ```sh
 cargo install --git https://github.com/ertanusta/herelives
