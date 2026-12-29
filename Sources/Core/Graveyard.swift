@@ -63,6 +63,14 @@ enum Graveyard {
         return one
     }
 
+    /// The projects in these graves called this, in any case: "name", or "owner/name" as on GitHub.
+    static func projects(called name: String, in graves: [Grave]) -> [Project] {
+        let name = name.lowercased()
+        let all = Set(graves.flatMap { [$0.project, $0.returnedAs].compactMap { $0 } })
+        return all.filter { name.contains("/") ? $0.remote?.hasSuffix("/" + name) == true : $0.name.lowercased() == name }
+            .sorted { ($0.remote ?? $0.path ?? "") < ($1.remote ?? $1.path ?? "") }
+    }
+
     /// What to say when nothing is dead.
     static func noGraves(_ projects: [Project]) -> String {
         let alive = projects.filter { $0.isMine && !$0.isFork }.count

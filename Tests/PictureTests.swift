@@ -24,7 +24,7 @@ import Testing
         let a = Grave(project: project("alpha", words: "one"), returnedAs: project("alpha-2", born: 0.5))
         let b = Grave(project: project("completely different", words: "two words"), returnedAs: project("beta", born: 0.5, isPublic: true))
         #expect(Picture([a], revealed: []).png(scale: 0.5) == Picture([b], revealed: []).png(scale: 0.5))
-        #expect(Picture([a], revealed: ["alpha"]).png(scale: 0.5) != Picture([a], revealed: []).png(scale: 0.5))
+        #expect(Picture([a], revealed: [a.project]).png(scale: 0.5) != Picture([a], revealed: []).png(scale: 0.5))
     }
 }
 

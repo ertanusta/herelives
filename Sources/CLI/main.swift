@@ -28,8 +28,16 @@ if let only = options.only {
     graves = graves.filter { $0.project.name.lowercased() == only.lowercased() }
     if graves.isEmpty { complain("No grave is called \(only)."); exit(1) }
 }
-for name in options.reveal where !graves.contains(where: { [$0.project.name, $0.returnedAs?.name].contains { $0?.lowercased() == name.lowercased() } }) {
-    complain("Nothing to reveal: no grave is called \(name).")
+var revealed: Set<Project> = []
+for name in options.reveal.sorted() {
+    let found = Graveyard.projects(called: name, in: graves)
+    switch found.count {
+    case 0: complain("Nothing to reveal: no grave is called \(name).")
+    case 1: revealed.insert(found[0])
+    default:
+        complain("Not revealed: \(found.count) projects are called \(name). Use owner/name for the ones on GitHub:")
+        for project in found { complain("  " + (project.remote ?? project.path.map(short) ?? project.name)) }
+    }
 }
 if graves.isEmpty {
     print(Graveyard.noGraves(scan.projects))
@@ -40,7 +48,7 @@ var window = winsize()
 let width = isTerminal && ioctl(STDOUT_FILENO, UInt(TIOCGWINSZ), &window) == 0 && window.ws_col > 40 ? Int(window.ws_col) : 200
 Table.lines(graves, width: width).forEach { print($0) }
 
-let picture = Picture(graves, revealed: options.reveal)
+let picture = Picture(graves, revealed: revealed)
 do { try picture.png().write(to: URL(fileURLWithPath: options.out)) } catch { complain("\nThe picture could not be saved at \(short(options.out))."); exit(1) }
 let count = graves.count == 1 ? "1 grave" : "\(graves.count) graves"
 let hidden = picture.hidden == 0 ? "" : " (\(picture.hidden) private \(picture.hidden == 1 ? "name" : "names") hidden)"

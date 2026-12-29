@@ -6,7 +6,7 @@ struct Picture {
     let more: Int
 
     /// - Parameter revealed: private projects to name.
-    init(_ graves: [Grave], revealed: Set<String>) {
+    init(_ graves: [Grave], revealed: Set<Project>) {
         let (shown, more) = Graveyard.forPicture(graves)
         epitaphs = shown.map { Epitaph($0, revealed: revealed) }
         self.more = more

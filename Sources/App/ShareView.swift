@@ -23,7 +23,8 @@ final class ShareView: NSView {
         func offer(_ project: Project, after dead: Project?) {
             guard !project.isPublic || (dead == nil && project.lastWords != project.githubWords) else { return }
             let name = Epitaph.clean(project.name) ?? "?"
-            let box = NSButton(checkboxWithTitle: dead == nil ? name : "now \(name)", target: self, action: #selector(render))
+            let box = NSButton(checkboxWithTitle: dead == nil ? name : "now \(name)", target: self, action: #selector(switched))
+            box.toolTip = project.remote ?? project.path // tells projects with the same name apart
             box.lineBreakMode = .byTruncatingTail
             box.widthAnchor.constraint(lessThanOrEqualToConstant: 240).isActive = true
             choices.append(Choice(project: project, box: box, dead: dead))
@@ -71,10 +72,17 @@ final class ShareView: NSView {
 
     private final class Page: NSView { override var isFlipped: Bool { true } }
 
-    @objc private func render() {
-        let on = Set(choices.filter { $0.box.state == .on }.map(\.project.name))
+    @objc private func switched(_ box: NSButton) {
+        // One project can have come back from two graves, and then has two switches.
+        if let project = choices.first(where: { $0.box === box })?.project {
+            for choice in choices where choice.project == project { choice.box.state = box.state }
+        }
+        render()
+    }
+    private func render() {
+        let on = Set(choices.filter { $0.box.state == .on }.map(\.project))
         // A new name shows only on a stone whose old name shows.
-        for choice in choices { if let dead = choice.dead { choice.box.isEnabled = dead.isPublic || on.contains(dead.name) } }
+        for choice in choices { if let dead = choice.dead { choice.box.isEnabled = dead.isPublic || on.contains(dead) } }
         png = Picture(graves, revealed: on).png()
         preview.image = NSImage(data: png)
     }

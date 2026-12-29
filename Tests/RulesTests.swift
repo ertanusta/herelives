@@ -68,9 +68,12 @@ struct MergeTests {
         }
     }
     /// A public project on GitHub, and work in local clones that was never pushed.
-    func words(_ copies: [Project], revealed: Set<String> = []) -> [String?] {
+    func words(_ copies: [Project], revealed: Bool = false) -> [String?] {
         let orders = [copies, copies.reversed(), Array(copies.dropFirst()) + copies.prefix(1)]
-        return orders.map { Epitaph(Grave(project: Graveyard.merge($0)[0], returnedAs: nil), revealed: revealed).words }
+        return orders.map {
+            let one = Graveyard.merge($0)[0]
+            return Epitaph(Grave(project: one, returnedAs: nil), revealed: revealed ? [one] : []).words
+        }
     }
     let remote = "github.com/ada/lantern"
 
@@ -80,7 +83,7 @@ struct MergeTests {
         let second = project("lantern", last: 1.2, words: "another secret", remote: remote, path: "/y")
         #expect(words([clone, hub]).allSatisfy { $0 == "published" })
         #expect(words([hub, clone, second]).allSatisfy { $0 == "published" })
-        #expect(words([hub, clone, second], revealed: ["lantern"]).allSatisfy { $0 == "another secret" })
+        #expect(words([hub, clone, second], revealed: true).allSatisfy { $0 == "another secret" })
     }
     @Test func privateWordsDoNotStandInForMissingPublicOnes() {
         let hub = project("lantern", last: 1.5, words: "", isPublic: true, remote: remote)
@@ -102,19 +105,27 @@ struct EpitaphTests {
         #expect(e.commits == 10)
         #expect(!String(describing: e).contains("secret") && !String(describing: e).contains("password"))
     }
-    @Test func revealsByNameWhateverTheCase() {
+    @Test func findsProjectsToRevealByNameOrAddress() {
+        let a = project("Api", remote: "github.com/ada/api"), b = project("api", last: 2, remote: "github.com/bob/api"), c = project("api-two")
+        let graves = [Grave(project: a, returnedAs: c), Grave(project: b, returnedAs: c)]
+        #expect(Graveyard.projects(called: "aPI", in: graves) == [a, b])
+        #expect(Graveyard.projects(called: "Bob/api", in: graves) == [b])
+        #expect(Graveyard.projects(called: "api-two", in: graves) == [c])
+        #expect(Graveyard.projects(called: "nope", in: graves).isEmpty)
+    }
+    @Test func revealsOnlyTheGivenProjects() {
         let g = Grave(project: project("Secret"), returnedAs: project("secret-two"))
-        let e = Epitaph(g, revealed: ["sEcret"])
+        let e = Epitaph(g, revealed: [g.project])
         #expect(e.name == "Secret" && e.words == "done" && !e.isHidden)
         #expect(e.returnedAs == nil)
-        #expect(Epitaph(g, revealed: ["secret", "secret-two"]).returnedAs == "secret-two")
+        #expect(Epitaph(g, revealed: [g.project, g.returnedAs!]).returnedAs == "secret-two")
     }
     @Test func aHiddenStoneDoesNotNameItsPublicSuccessor() {
         let g = Grave(project: project("secret"), returnedAs: project("secret-app", isPublic: true))
         let e = Epitaph(g, revealed: [])
         #expect(e.name == nil && e.returnedAs == nil && e.hasReturned)
-        #expect(Epitaph(g, revealed: ["secret-app"]).returnedAs == nil)
-        #expect(Epitaph(g, revealed: ["secret"]).returnedAs == "secret-app")
+        #expect(Epitaph(g, revealed: [g.returnedAs!]).returnedAs == nil)
+        #expect(Epitaph(g, revealed: [g.project]).returnedAs == "secret-app")
     }
     @Test func aPublicStoneDoesNotNameItsPrivateSuccessor() {
         let e = Epitaph(Grave(project: project("lantern", isPublic: true), returnedAs: project("lantern-app")), revealed: [])

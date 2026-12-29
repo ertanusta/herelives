@@ -41,7 +41,7 @@ lantern     2018 – 2019    35 commits   "it works on my machine"
 | `herelives ~/code` | Look only in this folder, and on GitHub |
 | `herelives --only lantern` | A picture of this one stone |
 | `herelives --after 6m` | Dead after 6 months instead of a year |
-| `herelives --reveal old-shop` | Show this private project in the picture |
+| `herelives --reveal old-shop` | Show this private project in the picture; `owner/old-shop` if two share the name |
 | `herelives --out FILE` | Save the picture somewhere else |
 | `herelives --no-github` | Do not contact GitHub |
 

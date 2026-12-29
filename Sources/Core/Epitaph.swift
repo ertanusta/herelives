@@ -15,10 +15,10 @@ struct Epitaph: Equatable, Sendable {
     let seed: UInt64
     var isHidden: Bool { name == nil }
 
-    /// - Parameter revealed: names of private projects to show, in any case.
-    init(_ grave: Grave, revealed: Set<String>) {
-        let revealed = Set(revealed.map { $0.lowercased() }), project = grave.project
-        func isRevealed(_ p: Project) -> Bool { revealed.contains(p.name.lowercased()) }
+    /// - Parameter revealed: private projects to show. Projects, not names: two projects can share a name.
+    init(_ grave: Grave, revealed: Set<Project>) {
+        let project = grave.project
+        func isRevealed(_ p: Project) -> Bool { revealed.contains(p) }
         let isShown = project.isPublic || isRevealed(project)
         // A clone can hold words that were never pushed; a public project shows only what GitHub shows.
         let words = isRevealed(project) ? project.lastWords : project.isPublic ? project.githubWords : nil

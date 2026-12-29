@@ -62,8 +62,16 @@ struct WindowTests {
         #expect(boxes.map(\.title) == ["secret", "now secret-2"])
         #expect(boxes.allSatisfy { $0.state == .off } && boxes.map(\.isEnabled) == [true, false])
         boxes[0].performClick(nil)
-        #expect(boxes[1].isEnabled && view.png == Picture(graves, revealed: ["secret"]).png())
+        #expect(boxes[1].isEnabled && view.png == Picture(graves, revealed: [graves[0].project]).png())
         boxes[0].performClick(nil)
         #expect(view.png == Picture(graves, revealed: []).png())
+    }
+    @Test func aSwitchRevealsOnlyItsOwnProjectAmongNamesakes() {
+        let graves = [Grave(project: project("api", last: 4, words: "mine", path: "/1/api"), returnedAs: nil),
+                      Grave(project: project("api", last: 3, words: "a client's", path: "/2/api"), returnedAs: nil)]
+        let view = ShareView(graves) {}
+        all(NSButton.self, in: view).first { $0.toolTip == "/1/api" }?.performClick(nil)
+        #expect(view.png == Picture(graves, revealed: [graves[0].project]).png())
+        #expect(view.png != Picture(graves, revealed: Set(graves.map(\.project))).png())
     }
 }
