@@ -25,7 +25,7 @@ enum Scan {
         }
         let list = paths
         DispatchQueue.concurrentPerform(iterations: list.count) { index in
-            guard let project = GitReader.read(list[index], emails: emails) else { return }
+            guard let project = autoreleasepool(invoking: { GitReader.read(list[index], emails: emails) }) else { return }
             box.lock.withLock { box.found[index] = project }
         }
         group.wait()

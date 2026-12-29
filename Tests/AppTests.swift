@@ -36,6 +36,17 @@ struct WindowTests {
             #expect(zip(places, places.dropFirst()).allSatisfy { $0.midX < $1.midX })
         }
     }
+    @Test func theKeeperWalksOnlyWhileScanning() {
+        let walk = WalkView(frame: NSRect(x: 0, y: 0, width: 1120, height: 700))
+        walk.start(moving: true)
+        let keeper = walk.layer?.sublayers?.first
+        #expect(walk.isWalking && keeper?.animation(forKey: "walk") != nil)
+        #expect(walk.hitTest(NSPoint(x: 300, y: 200)) == nil)
+        walk.start(moving: false) // with reduced motion the keeper stands still
+        #expect(walk.layer?.sublayers?.count == 1 && walk.layer?.sublayers?.first?.animationKeys() == nil)
+        walk.stop()
+        #expect(!walk.isWalking)
+    }
     @Test func eighteenStonesFitInANewWindow() { #expect(GraveyardView.width(count: 18, height: 700) <= 1120) }
     @Test func clickingAStoneBringsItForwardAndCloseReturnsIt() throws {
         main.show(ScanResult(projects: [project("old", last: 5), project("newer", last: 2, remote: "github.com/a/newer", path: "/x"), project("alive", last: 0)], github: .included), animated: false)

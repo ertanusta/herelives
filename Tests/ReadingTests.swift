@@ -142,29 +142,49 @@ extension GitReaderTests {
 
 struct GitHubTests {
     let page = Data("""
-    {"data":{"viewer":{"login":"ada","databaseId":7,"repositories":{"pageInfo":{"hasNextPage":false,"endCursor":"x"},"nodes":[
-     {"nameWithOwner":"Ada/Lantern","name":"Lantern","isPrivate":false,"isFork":false,"createdAt":"2019-01-02T00:00:00Z","defaultBranchRef":{"target":{
-       "oid":"abc","history":{"totalCount":35,"nodes":[{"committedDate":"2019-05-04T10:00:00Z"}]},
-       "mine":{"totalCount":2,"nodes":[{"message":"Merge x","parents":{"totalCount":2}},{"message":"son hali\\n\\nmore","parents":{"totalCount":1}}]}}}},
-     {"nameWithOwner":"ada/quiet","name":"quiet","isPrivate":true,"isFork":false,"createdAt":"2020-01-02T00:00:00Z","defaultBranchRef":{"target":{
-       "oid":"def","history":{"totalCount":1,"nodes":[{"committedDate":"2020-01-01T00:00:00Z"}]},"mine":{"totalCount":0,"nodes":[]}}}},
-     {"nameWithOwner":"ada/empty","name":"empty","isPrivate":true,"isFork":false,"createdAt":"2020-01-02T00:00:00Z","defaultBranchRef":null}
+    {"data":{"viewer":{"id":"U1","login":"ada","databaseId":7,"repositories":{"pageInfo":{"hasNextPage":false,"endCursor":"x"},"nodes":[
+     {"id":"R1","nameWithOwner":"Ada/Lantern","name":"Lantern","isPrivate":false,"isFork":false,"createdAt":"2019-01-02T00:00:00Z","defaultBranchRef":{"target":{
+       "oid":"abc","history":{"totalCount":35,"nodes":[{"committedDate":"2019-05-04T10:00:00Z"}]}}}},
+     {"id":"R2","nameWithOwner":"ada/quiet","name":"quiet","isPrivate":true,"isFork":true,"createdAt":"2020-01-02T00:00:00Z","defaultBranchRef":{"target":{
+       "oid":"def","history":{"totalCount":1,"nodes":[{"committedDate":"2020-01-01T00:00:00Z"}]}}}},
+     {"id":"R3","nameWithOwner":"ada/empty","name":"empty","isPrivate":true,"isFork":false,"createdAt":"2020-01-02T00:00:00Z","defaultBranchRef":null}
     ]}}}}
     """.utf8)
+    let details = Data("""
+    {"data":{"r0":{"defaultBranchRef":{"target":{
+       "mine":{"nodes":[{"message":"Merge x","committedDate":"2019-05-04T10:00:00Z","parents":{"totalCount":2}},{"message":"older","committedDate":"2019-02-01T00:00:00Z","parents":{"totalCount":1}}]},
+       "mail":{"nodes":[{"message":"son hali\\n\\nmore","committedDate":"2019-05-03T10:00:00Z","parents":{"totalCount":1}}]},
+       "first":{"nodes":[{"authoredDate":"2018-12-25T00:00:00Z"}]}}}},
+     "r4":{"defaultBranchRef":{"target":{"mine":{"nodes":[]},"mail":{"nodes":[]},"first":{"nodes":[]}}}},
+     "r5":null}}
+    """.utf8)
 
-    @Test func readsProjects() throws {
+    @Test func readsTheList() throws {
         let answer = try #require(GitHub.decode(page))
-        #expect(answer.projects.map(\.name) == ["Lantern", "quiet"])
-        let p = answer.projects[0]
-        #expect(p.isPublic && p.isMine && p.commits == 35 && p.lastWords == "son hali" && p.remote == "github.com/ada/lantern")
+        #expect(answer.entries.map(\.project.name) == ["Lantern", "quiet"] && answer.entries.map(\.id) == ["R1", "R2"])
+        #expect(answer.me.id == "U1" && answer.me.login == "ada" && answer.me.number == 7 && answer.next == nil)
+        let p = answer.entries[0].project
+        #expect(p.isPublic && !p.isMine && p.commits == 35 && p.remote == "github.com/ada/lantern")
         #expect(p.born.timeIntervalSince1970 == 1_546_387_200)
-        #expect(!answer.projects[1].isPublic && !answer.projects[1].isMine)
-        #expect(answer.projects[1].born == answer.projects[1].lastCommit)
-        #expect(answer.next == nil)
+        let fork = answer.entries[1].project
+        #expect(!fork.isPublic && fork.isFork && fork.born == fork.lastCommit)
+    }
+    @Test func addsTheDetails() throws {
+        let found = try #require(GitHub.decodeDetails(details)), listed = try #require(GitHub.decode(page)).entries[0].project
+        #expect(found.keys.sorted() == [0, 4])
+        #expect(found[4]?.mine == false && found[4]?.first == nil)
+        let p = GitHub.complete(listed, with: try #require(found[0]))
+        #expect(p.isMine && p.lastWords == "son hali" && p.githubWords == "son hali")
+        #expect(p.born.timeIntervalSince1970 == 1_545_696_000)
+    }
+    @Test func asksForTheOldestCommit() throws {
+        let page = try #require(GitHub.decode(page))
+        let long = GitHub.detailQuery(0, page.entries[0], me: page.me, emails: ["a@b.c"]), short = GitHub.detailQuery(1, page.entries[1], me: page.me, emails: [])
+        #expect(long.contains(#"after:"abc 33""#) && long.contains(#"id:"U1""#) && long.contains(#""7+ada@users.noreply.github.com""#) && long.contains(#""a@b.c""#))
+        #expect(short.contains("first:history(first:1){"))
     }
     @Test func refusesOtherAnswers() {
-        #expect(GitHub.decode(Data("{\"message\":\"Bad credentials\"}".utf8)) == nil)
-        #expect(GitHub.decode(Data()) == nil)
+        for bad in ["{\"message\":\"Bad credentials\"}", ""] { #expect(GitHub.decode(Data(bad.utf8)) == nil && GitHub.decodeDetails(Data(bad.utf8)) == nil) }
     }
 }
 

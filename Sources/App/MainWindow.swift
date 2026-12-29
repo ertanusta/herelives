@@ -6,6 +6,7 @@ final class MainWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSToolbar
     private let content = NSView(frame: NSRect(x: 0, y: 0, width: 1120, height: 700))
     private let sky = SkyView(), scroll = SidewaysScrollView(), graveyard = GraveyardView()
     private let message = NSTextField(wrappingLabelWithString: ""), hint = NSTextField(labelWithString: "")
+    private let walk = WalkView()
     private var detail: DetailView?
     private var graves: [Grave] = []
     private var scanning = false
@@ -16,8 +17,10 @@ final class MainWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSToolbar
         window.title = "Here Lives"
         window.appearance = NSAppearance(named: .darkAqua)
         window.titlebarAppearsTransparent = true
+        window.depthLimit = .twentyfourBitRGB // deeper color doubles the memory and adds nothing here
         window.minSize = NSSize(width: 780, height: 640)
         window.isReleasedWhenClosed = false
+        window.backgroundColor = .hex(0x0B1523) // shows below the graveyard when macOS keeps the scroll bar visible
         window.contentView = content
         window.delegate = self
         let toolbar = NSToolbar(identifier: "main")
@@ -32,11 +35,9 @@ final class MainWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSToolbar
         scroll.automaticallyAdjustsContentInsets = false
         scroll.documentView = graveyard
         graveyard.open = { [weak self] in self?.bringForward($0) }
-        for view in [sky, scroll] as [NSView] {
-            view.frame = content.bounds
-            view.autoresizingMask = [.width, .height]
-            content.addSubview(view)
-        }
+        scroll.frame = content.bounds
+        scroll.autoresizingMask = [.width, .height]
+        for view in [sky, scroll, walk] as [NSView] { content.addSubview(view) }
         message.alignment = .center
         message.font = Ink.serif(24, .medium)
         message.textColor = .hex(0xF6EBCB)
@@ -51,6 +52,9 @@ final class MainWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSToolbar
     func windowDidResize(_ notification: Notification) { layout() }
     private func layout() {
         let size = content.bounds.size
+        let height = (size.height * SkyView.share).rounded(.up)
+        sky.frame = NSRect(x: 0, y: size.height - height, width: size.width, height: height)
+        walk.frame = content.bounds
         graveyard.fit(scroll.contentSize)
         message.frame = NSRect(x: size.width / 2 - 260, y: size.height * 0.62, width: 520, height: 70)
         hint.frame = NSRect(x: 20, y: 18, width: size.width - 40, height: 18)
@@ -66,10 +70,15 @@ final class MainWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSToolbar
         guard Tool.git != nil else { return say("git is missing. Install it by running xcode-select --install in Terminal.") }
         scanning = true
         say("Walking among your projects…")
+        walk.start()
+        let started = Date()
         DispatchQueue.global(qos: .userInitiated).async {
             let result = Scan.run(folder: nil, github: true)
-            DispatchQueue.main.async {
+            // Long enough for the walk not to be a flash.
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(0, 1.2 + started.timeIntervalSinceNow)) {
                 self.scanning = false
+                self.walk.stop()
+                malloc_zone_pressure_relief(nil, 0) // gives back what reading the histories took
                 self.show(result, animated: true)
             }
         }
