@@ -66,7 +66,7 @@ One window: the same night scene, wide enough to scroll through, oldest graves o
 - **Last words:** the first line of your last commit that is not a merge, exactly as written. "." stays ".".
 - **Returned:** a living project of yours was started after the death, and its name contains the dead project's name as a whole word: lantern, then lantern-app. Names shorter than 4 letters do not count.
 - **Private by default:** in the picture, a private project, or a local one not known to be public, shows "Unnamed", its years and its number of commits. Its last words are hidden too, because a commit message can give away as much as a name. A returned project's new name follows the same rule, and also stays hidden when the dead project is hidden, because it contains the old name. A public project's stone shows only a message that is on GitHub, never one from an unpushed commit.
-- **Crowded graveyards:** the picture holds 12 stones: returned projects first, then public ones, then those with the most commits. The rest are counted on the gate: "and 6 more".
+- **Crowded graveyards:** the picture holds 20 stones: returned projects first, then public ones, then those with the most commits. The rest are counted on the gate: "and 6 more".
 
 ## Approaches considered
 

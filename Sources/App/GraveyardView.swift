@@ -5,26 +5,27 @@ final class SkyView: NSView {
     override var isFlipped: Bool { true }
     override func draw(_ dirtyRect: NSRect) {
         Landscape.sky(in: NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height * 0.62), moon: NSPoint(x: bounds.width - 130, y: 104), moonRadius: 44)
-        Landscape.hill(in: bounds, crest: bounds.height * 0.4, wave: 22, phase: 2.2, top: .hex(0x34325F), bottom: .hex(0x2A2950))
+        Landscape.hill(in: bounds, crest: bounds.height * 0.25, wave: 18, phase: 2.2, top: .hex(0x34325F), bottom: .hex(0x2A2950))
         // Shows below the graveyard when macOS keeps the scroll bar visible.
         NSColor.hex(0x0B1523).setFill()
         NSRect(x: 0, y: bounds.height - 20, width: bounds.width, height: 20).fill()
     }
 }
 
-/// Two rows of stones on two hills, oldest on the left.
+/// Three rows of stones on three hills, oldest on the left.
 final class GraveyardView: NSView {
     private var stones: [StoneView] = []
     override var isFlipped: Bool { true }
     var open: (Grave) -> Void = { _ in }
 
-    static func width(count: Int, height: CGFloat) -> CGFloat { step(height) * (CGFloat(count) + 1.4) }
-    private static func step(_ height: CGFloat) -> CGFloat { height * 0.23 }
+    static func width(count: Int, height: CGFloat) -> CGFloat { step(height) * (CGFloat(count) + 2.4) }
+    private static func step(_ height: CGFloat) -> CGFloat { height * 0.078 }
 
     /// The stone's place in a graveyard of this height.
     static func place(_ index: Int, height: CGFloat) -> NSRect {
-        let front = index % 2 == 1, size = NSSize(width: height * (front ? 0.375 : 0.34), height: height * (front ? 0.355 : 0.32))
-        let x = step(height) * (CGFloat(index) + 1.2), base = height * (front ? 0.9 : 0.475)
+        // Nearer rows are a little larger.
+        let row = index % 3, size = NSSize(width: height * [0.205, 0.212, 0.22][row], height: height * [0.2, 0.21, 0.22][row])
+        let x = step(height) * (CGFloat(index) + 1.7), base = height * [0.4, 0.655, 0.92][row]
         return NSRect(x: x - size.width / 2, y: base - size.height, width: size.width, height: size.height)
     }
 
@@ -66,10 +67,11 @@ final class GraveyardView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let h = bounds.height
         for (i, x) in stride(from: 0.12 * h, to: bounds.width, by: 1.45 * h).enumerated() {
-            Landscape.tree(foot: NSPoint(x: x, y: h * 0.42), height: h * 0.42, color: .hex(0x14152E), seed: UInt64(i + 3))
+            Landscape.tree(foot: NSPoint(x: x, y: h * 0.33), height: h * 0.32, color: .hex(0x14152E), seed: UInt64(i + 3))
         }
-        Landscape.hill(in: bounds, crest: h * 0.36, wave: 14, phase: 0.4, top: .hex(0x2B395D), bottom: .hex(0x16233A))
-        Landscape.hill(in: bounds, crest: h * 0.52, wave: 9, phase: 2.3, top: .hex(0x203050), bottom: .hex(0x0B1523))
+        Landscape.hill(in: bounds, crest: h * 0.29, wave: 12, phase: 0.4, top: .hex(0x2B395D), bottom: .hex(0x16233A))
+        Landscape.hill(in: bounds, crest: h * 0.44, wave: 9, phase: 1.3, top: .hex(0x253557), bottom: .hex(0x101C2F))
+        Landscape.hill(in: bounds, crest: h * 0.695, wave: 9, phase: 2.3, top: .hex(0x203050), bottom: .hex(0x0B1523))
         for stone in stones where stone.grave.returnedAs != nil { StoneArt.light(behind: stone.stone) }
     }
 }

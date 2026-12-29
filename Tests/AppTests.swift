@@ -36,6 +36,7 @@ struct WindowTests {
             #expect(zip(places, places.dropFirst()).allSatisfy { $0.midX < $1.midX })
         }
     }
+    @Test func eighteenStonesFitInANewWindow() { #expect(GraveyardView.width(count: 18, height: 700) <= 1120) }
     @Test func clickingAStoneBringsItForwardAndCloseReturnsIt() throws {
         main.show(ScanResult(projects: [project("old", last: 5), project("newer", last: 2, remote: "github.com/a/newer", path: "/x"), project("alive", last: 0)], github: .included), animated: false)
         let stones = all(StoneView.self, in: content)

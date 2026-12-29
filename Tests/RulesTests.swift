@@ -139,11 +139,11 @@ struct EpitaphTests {
         #expect(words("  ") == nil)
     }
     @Test func aCrowdKeepsReturnedThenPublicThenBiggest() {
-        var all = (0..<20).map { Grave(project: project("p\($0)", last: 20 - Double($0) / 2, commits: $0 + 1), returnedAs: nil) }
+        var all = (0..<28).map { Grave(project: project("p\($0)", last: 20 - Double($0) / 2, commits: $0 + 1), returnedAs: nil) }
         all[0] = Grave(project: project("back", last: 21, commits: 1), returnedAs: project("back-2"))
         all[1] = Grave(project: project("open", last: 20.5, commits: 1, isPublic: true), returnedAs: nil)
         let (shown, more) = Graveyard.forPicture(all)
-        #expect(shown.count == 12 && more == 8)
-        #expect(shown.map(\.project.name) == ["back", "open"] + (10..<20).map { "p\($0)" })
+        #expect(shown.count == 20 && more == 8)
+        #expect(shown.map(\.project.name) == ["back", "open"] + (10..<28).map { "p\($0)" })
     }
 }

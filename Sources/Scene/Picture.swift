@@ -14,7 +14,14 @@ struct Picture {
 
     var hidden: Int { epitaphs.count(where: \.isHidden) }
     private var total: Int { epitaphs.count + more }
-    private var columns: Int { [1, 1, 2, 2, 2, 2, 2][safe: epitaphs.count] ?? 3 }
+    private var columns: Int {
+        switch epitaphs.count {
+        case ...1: 1
+        case ...6: 2
+        case ...12: 3
+        default: 4
+        }
+    }
     private var rows: Int { max(1, (epitaphs.count + columns - 1) / columns) }
     var size: NSSize { NSSize(width: 1080, height: rows > 3 ? 1440 : 1350) }
 
@@ -116,8 +123,4 @@ struct Picture {
         text.addAttribute(.foregroundColor, value: Ink.gold, range: NSRange(location: 6, length: 1))
         text.draw(at: NSPoint(x: 540 - text.size().width / 2, y: size.height - 46))
     }
-}
-
-extension Array {
-    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
 }

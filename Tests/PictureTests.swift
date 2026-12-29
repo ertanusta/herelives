@@ -4,10 +4,10 @@ import Testing
 @MainActor struct PictureTests {
     func graves(_ count: Int) -> [Grave] { (0..<count).map { Grave(project: project("p\($0)", last: 30 - Double($0) / 2), returnedAs: nil) } }
 
-    @Test(arguments: [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 40]) func stonesFitWithoutTouching(count: Int) {
+    @Test(arguments: [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 13, 16, 17, 20, 40]) func stonesFitWithoutTouching(count: Int) {
         let picture = Picture(graves(count), revealed: [])
         let stones = picture.stones()
-        #expect(stones.count == min(count, 12) && picture.more == max(0, count - 12))
+        #expect(stones.count == min(count, 20) && picture.more == max(0, count - 20))
         for (i, stone) in stones.enumerated() {
             #expect(stone.minX > 10 && stone.maxX < picture.size.width - 10 && stone.minY > 215 && stone.maxY < picture.size.height - 50)
             for other in stones[(i + 1)...] { #expect(!stone.intersects(other)) }

@@ -1,7 +1,7 @@
 import Foundation
 
 enum Graveyard {
-    static let pictureSize = 12
+    static let pictureSize = 20
 
     /// The user's dead projects, oldest death first.
     static func graves(from projects: [Project], now: Date, deadAfter: DeadAfter) -> [Grave] {
