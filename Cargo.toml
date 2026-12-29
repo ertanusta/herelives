@@ -1,0 +1,18 @@
+[package]
+name = "herelives"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Finds the git projects you abandoned and draws their graveyard in the terminal"
+repository = "https://github.com/ertanusta/herelives"
+
+[dependencies]
+serde_json = "1"
+terminal_size = "0.4"
+unicode-width = "0.2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
