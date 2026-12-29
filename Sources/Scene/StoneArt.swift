@@ -43,7 +43,7 @@ enum StoneArt {
         }
     }
 
-    private static func outline(_ kind: Int, _ height: CGFloat) -> NSBezierPath {
+    static func outline(_ kind: Int, _ height: CGFloat) -> NSBezierPath {
         let p = NSBezierPath()
         p.move(to: NSPoint(x: 8, y: height))
         func curve(_ x: CGFloat, _ y: CGFloat, _ a: (CGFloat, CGFloat), _ b: (CGFloat, CGFloat)) {
@@ -109,7 +109,7 @@ enum StoneArt {
         Ink.keepingState { shape.addClip(); shape.lineWidth = 4; shape.stroke() }
     }
 
-    private static let ink = NSColor.hex(0x18202B)
+    static let ink = NSColor.hex(0x18202B)
 
     private static func carve(_ text: Ink.Fitted, top: CGFloat, width: CGFloat, alpha: CGFloat = 1) {
         Ink.Fitted(text: text.text.colored(.hex(0xFFFFFF, 0.55 * alpha)), size: text.size).draw(centeredAt: 150, top: top + 1.3, width: width)

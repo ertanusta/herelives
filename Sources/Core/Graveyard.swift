@@ -63,6 +63,12 @@ enum Graveyard {
         return one
     }
 
+    /// What to say when nothing is dead.
+    static func noGraves(_ projects: [Project]) -> String {
+        let alive = projects.filter { $0.isMine && !$0.isFork }.count
+        return alive == 0 ? "No projects found." : alive == 1 ? "No graves. Your only project is alive." : "No graves. All \(alive) of your projects are alive."
+    }
+
     /// The stones that fit in the picture, still oldest first, and how many do not.
     static func forPicture(_ graves: [Grave]) -> (shown: [Grave], more: Int) {
         func rank(_ index: Int) -> (Int, Int, Int) {

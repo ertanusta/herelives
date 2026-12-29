@@ -1,6 +1,6 @@
 import AppKit
 
-/// The picture to share: 1080 points wide, drawn at twice that.
+/// The picture to share: 1080 points wide, drawn at 1.5 times that to stay under 5 MB.
 struct Picture {
     let epitaphs: [Epitaph]
     let more: Int
@@ -18,7 +18,8 @@ struct Picture {
     private var rows: Int { max(1, (epitaphs.count + columns - 1) / columns) }
     var size: NSSize { NSSize(width: 1080, height: rows > 3 ? 1440 : 1350) }
 
-    func png(scale: CGFloat = 2) -> Data {
+    /// On the main thread only: text drawn on several threads at once does not come out the same every time.
+    @MainActor func png(scale: CGFloat = 1.5) -> Data {
         let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale), bitsPerSample: 8,
                                    samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
         let context = NSGraphicsContext(bitmapImageRep: rep)!.cgContext

@@ -16,9 +16,9 @@
 
 ## Tasks
 
-- [ ] 1. Core rules: `Project`, `Graveyard.graves(from:now:deadAfter:)`, `Remote.key(_:)`, `Graveyard.merge(_:)`, `Epitaph` (what the picture may show)
-- [ ] 2. Core reading: `RepoFinder`, `GitReader`, `GitHub`
-- [ ] 3. Terminal tool: options, table
-- [ ] 4. Scene: `StoneArt`, `Picture.png(...)`
-- [ ] 5. App: scrolling graveyard, stone details, share preview, folders
-- [ ] 6. Icon, build with DMG, release script, README
+- [x] 1. Core rules: `Project`, `Graveyard.graves(from:now:deadAfter:)`, `Remote.key(_:)`, `Graveyard.merge(_:)`, `Epitaph` (what the picture may show)
+- [x] 2. Core reading: `RepoFinder`, `GitReader`, `GitHub`
+- [x] 3. Terminal tool: options, table
+- [x] 4. Scene: `StoneArt`, `Picture.png(...)`
+- [x] 5. App: scrolling graveyard, stone details, share preview, folders
+- [x] 6. Icon, build with DMG, release script, README

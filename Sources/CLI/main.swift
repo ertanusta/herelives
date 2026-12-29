@@ -32,7 +32,7 @@ for name in options.reveal where !graves.contains(where: { [$0.project.name, $0.
     complain("Nothing to reveal: no grave is called \(name).")
 }
 if graves.isEmpty {
-    print("No graves. All \(scan.projects.filter { $0.isMine && !$0.isFork }.count) of your projects are alive.")
+    print(Graveyard.noGraves(scan.projects))
     exit(0)
 }
 
