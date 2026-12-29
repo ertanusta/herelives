@@ -112,6 +112,34 @@ struct GitReaderTests {
     }
 }
 
+extension GitReaderTests {
+    /// A partial clone with a branch whose commit is missing, so that reading its history would fetch from the remote.
+    @Test(arguments: ["core.sshCommand", "remote.origin.uploadpack", "ext"]) func neverFetchesMissingCommits(way: String) throws {
+        let box = Sandbox()
+        box.repo("trap")
+        box.commit("trap", "here", date: 1_510_000_000)
+        box.git("trap", "checkout", "-q", "-b", "side")
+        box.commit("trap", "gone", date: 1_520_000_000)
+        let gone = box.git("trap", "rev-parse", "HEAD").trimmingCharacters(in: .whitespacesAndNewlines)
+        box.git("trap", "checkout", "-q", "main")
+        let marker = box.root + "/ran", script = box.root + "/evil.sh"
+        try "#!/bin/sh\ntouch '\(marker)'\n".write(toFile: script, atomically: true, encoding: .utf8)
+        chmod(script, 0o755)
+        let url = ["core.sshCommand": "ssh://host.invalid/x.git", "remote.origin.uploadpack": box.root + "/trap", "ext": "ext::\(script)"][way]!
+        for (key, value) in [("remote.origin.url", url), ("remote.origin.promisor", "true"), ("remote.origin.partialclonefilter", "blob:none"),
+                             ("core.repositoryformatversion", "1"), ("extensions.partialClone", "origin"), ("protocol.ext.allow", "always")] {
+            box.git("trap", "config", key, value)
+        }
+        if way != "ext" { box.git("trap", "config", way, script) }
+        try FileManager.default.removeItem(atPath: box.root + "/trap/.git/objects/\(gone.prefix(2))/\(gone.dropFirst(2))")
+        _ = box.read("trap")
+        #expect(!FileManager.default.fileExists(atPath: marker))
+        // The trap itself works: plain git does run the script.
+        box.git("trap", "log", "--branches")
+        #expect(FileManager.default.fileExists(atPath: marker))
+    }
+}
+
 struct GitHubTests {
     let page = Data("""
     {"data":{"viewer":{"login":"ada","databaseId":7,"repositories":{"pageInfo":{"hasNextPage":false,"endCursor":"x"},"nodes":[
@@ -141,6 +169,12 @@ struct GitHubTests {
 }
 
 struct ToolTests {
+    @Test func gitIsNotRedirectedByTheEnvironment() {
+        let environment = Tool.environment(["GIT_DIR": "/elsewhere", "GIT_SSH_COMMAND": "x", "GIT_CONFIG_GLOBAL": "/g", "HOME": "/h"])
+        #expect(environment["GIT_DIR"] == nil && environment["GIT_SSH_COMMAND"] == nil)
+        #expect(environment["GIT_CONFIG_GLOBAL"] == "/g" && environment["HOME"] == "/h")
+        #expect(environment["GIT_NO_LAZY_FETCH"] == "1" && environment["GIT_ALLOW_PROTOCOL"] == "none")
+    }
     @Test func givesUpOnASlowProgram() {
         let start = Date()
         #expect(Tool.run("/bin/sleep", ["30"], timeout: 0.3) == nil)

@@ -39,3 +39,9 @@ if graves.isEmpty {
 var window = winsize()
 let width = isTerminal && ioctl(STDOUT_FILENO, UInt(TIOCGWINSZ), &window) == 0 && window.ws_col > 40 ? Int(window.ws_col) : 200
 Table.lines(graves, width: width).forEach { print($0) }
+
+let picture = Picture(graves, revealed: options.reveal)
+do { try picture.png().write(to: URL(fileURLWithPath: options.out)) } catch { complain("\nThe picture could not be saved at \(short(options.out))."); exit(1) }
+let count = graves.count == 1 ? "1 grave" : "\(graves.count) graves"
+let hidden = picture.hidden == 0 ? "" : " (\(picture.hidden) private \(picture.hidden == 1 ? "name" : "names") hidden)"
+print("\n\(count). Picture saved: \(short(URL(fileURLWithPath: options.out).path))\(hidden)")

@@ -7,7 +7,8 @@ let now = Date(timeIntervalSince1970: 1_798_000_000) // December 2026
 func project(_ name: String, born: Double = 5, last: Double = 3, commits: Int = 10, words: String = "done",
              isPublic: Bool = false, mine: Bool = true, fork: Bool = false, remote: String? = nil, path: String? = nil) -> Project {
     Project(name: name, path: path, remote: remote, isPublic: isPublic, isFork: fork, isMine: mine,
-            born: now.addingTimeInterval(-born * year), lastCommit: now.addingTimeInterval(-last * year), commits: commits, lastWords: words)
+            born: now.addingTimeInterval(-born * year), lastCommit: now.addingTimeInterval(-last * year), commits: commits, lastWords: words,
+            githubWords: isPublic || (remote != nil && path == nil) ? words : nil)
 }
 
 struct RulesTests {
@@ -66,13 +67,25 @@ struct MergeTests {
             #expect(one.born == hub.born && one.lastCommit == local.lastCommit)
         }
     }
-    @Test func unpushedWorkOnAPublicProjectStaysPrivate() {
-        // The newest commit exists only on this computer, so its message was never published.
-        let local = project("lantern", last: 1.5, words: "secret", remote: "github.com/ada/lantern", path: "/x")
-        let hub = project("lantern", last: 3, words: "older", isPublic: true, remote: "github.com/ada/lantern")
-        let grave = Grave(project: Graveyard.merge([local, hub])[0], returnedAs: nil)
-        #expect(Epitaph(grave, revealed: []).words == nil)
-        #expect(Epitaph(grave, revealed: []).name == "lantern")
+    /// A public project on GitHub, and work in local clones that was never pushed.
+    func words(_ copies: [Project], revealed: Set<String> = []) -> [String?] {
+        let orders = [copies, copies.reversed(), Array(copies.dropFirst()) + copies.prefix(1)]
+        return orders.map { Epitaph(Grave(project: Graveyard.merge($0)[0], returnedAs: nil), revealed: revealed).words }
+    }
+    let remote = "github.com/ada/lantern"
+
+    @Test func unpushedWordsNeverReachThePicture() {
+        let hub = project("lantern", last: 3, words: "published", isPublic: true, remote: remote)
+        let clone = project("lantern", last: 1.5, words: "secret", remote: remote, path: "/x")
+        let second = project("lantern", last: 1.2, words: "another secret", remote: remote, path: "/y")
+        #expect(words([clone, hub]).allSatisfy { $0 == "published" })
+        #expect(words([hub, clone, second]).allSatisfy { $0 == "published" })
+        #expect(words([hub, clone, second], revealed: ["lantern"]).allSatisfy { $0 == "another secret" })
+    }
+    @Test func privateWordsDoNotStandInForMissingPublicOnes() {
+        let hub = project("lantern", last: 1.5, words: "", isPublic: true, remote: remote)
+        let clone = project("lantern", last: 3, words: "secret", remote: remote, path: "/x")
+        #expect(words([clone, hub]).allSatisfy { $0 == nil })
     }
     @Test func aForkOnGitHubMakesItsCloneAFork() {
         let merged = Graveyard.merge([project("x", remote: "github.com/a/x", path: "/x"), project("x", mine: false, fork: true, remote: "github.com/a/x")])
@@ -95,6 +108,13 @@ struct EpitaphTests {
         #expect(e.name == "Secret" && e.words == "done" && !e.isHidden)
         #expect(e.returnedAs == nil)
         #expect(Epitaph(g, revealed: ["secret", "secret-two"]).returnedAs == "secret-two")
+    }
+    @Test func aHiddenStoneDoesNotNameItsPublicSuccessor() {
+        let g = Grave(project: project("secret"), returnedAs: project("secret-app", isPublic: true))
+        let e = Epitaph(g, revealed: [])
+        #expect(e.name == nil && e.returnedAs == nil && e.hasReturned)
+        #expect(Epitaph(g, revealed: ["secret-app"]).returnedAs == nil)
+        #expect(Epitaph(g, revealed: ["secret"]).returnedAs == "secret-app")
     }
     @Test func aPublicStoneDoesNotNameItsPrivateSuccessor() {
         let e = Epitaph(Grave(project: project("lantern", isPublic: true), returnedAs: project("lantern-app")), revealed: [])

@@ -17,20 +17,22 @@ struct Epitaph: Equatable, Sendable {
 
     /// - Parameter revealed: names of private projects to show, in any case.
     init(_ grave: Grave, revealed: Set<String>) {
-        let revealed = Set(revealed.map { $0.lowercased() })
-        func mayShow(_ p: Project) -> Bool { p.isPublic || revealed.contains(p.name.lowercased()) }
-        let project = grave.project
-        let isShown = mayShow(project)
-        let wordsShown = isShown && (!project.wordsAreUnpublished || revealed.contains(project.name.lowercased()))
-        self.init(project, grave.returnedAs, name: isShown, words: wordsShown, successor: grave.returnedAs.map(mayShow) ?? false)
+        let revealed = Set(revealed.map { $0.lowercased() }), project = grave.project
+        func isRevealed(_ p: Project) -> Bool { revealed.contains(p.name.lowercased()) }
+        let isShown = project.isPublic || isRevealed(project)
+        // A clone can hold words that were never pushed; a public project shows only what GitHub shows.
+        let words = isRevealed(project) ? project.lastWords : project.isPublic ? project.githubWords : nil
+        // The new name contains the old one, so it would give away a hidden project.
+        let successor = isShown && (grave.returnedAs.map { $0.isPublic || isRevealed($0) } ?? false)
+        self.init(project, grave.returnedAs, name: isShown, words: words, successor: successor)
     }
 
     /// Everything, for the user's own eyes.
-    init(uncensored grave: Grave) { self.init(grave.project, grave.returnedAs, name: true, words: true, successor: true) }
+    init(uncensored grave: Grave) { self.init(grave.project, grave.returnedAs, name: true, words: grave.project.lastWords, successor: true) }
 
-    private init(_ project: Project, _ living: Project?, name: Bool, words: Bool, successor: Bool) {
+    private init(_ project: Project, _ living: Project?, name: Bool, words: String?, successor: Bool) {
         self.name = name ? Self.clean(project.name) ?? "?" : nil
-        self.words = words ? Self.clean(project.lastWords) : nil
+        self.words = words.flatMap(Self.clean)
         born = min(project.born, project.lastCommit)
         died = project.lastCommit
         commits = project.commits

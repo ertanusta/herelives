@@ -15,8 +15,8 @@ struct Project: Hashable, Sendable {
     var commits: Int
     /// First line of the user's last commit that is not a merge, as written.
     var lastWords: String
-    /// The last words exist only on this computer, although the project is public.
-    var wordsAreUnpublished = false
+    /// The last words on GitHub, or nil when the project is not known to be there.
+    var githubWords: String?
 }
 
 struct Grave: Hashable, Sendable {

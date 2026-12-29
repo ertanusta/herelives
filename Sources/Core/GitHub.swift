@@ -65,10 +65,11 @@ enum GitHub {
             if history.totalCount > 1, let id = repository.id, let oid = target.oid {
                 first.append((projects.count, id, history.totalCount == 2 ? "\(oid) 0" : "\(oid) \(history.totalCount - 2)"))
             }
+            let text = words?.message?.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
             projects.append(Project(
                 name: repository.name, path: nil, remote: Remote.key("https://github.com/\(repository.nameWithOwner)"), isPublic: !repository.isPrivate,
                 isFork: repository.isFork, isMine: words != nil, born: min(repository.createdAt, last), lastCommit: last, commits: history.totalCount,
-                lastWords: words?.message?.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""))
+                lastWords: text, githubWords: text))
         }
         return Page(projects: projects, next: repositories.pageInfo.hasNextPage ? repositories.pageInfo.endCursor : nil, needsFirstCommit: first)
     }

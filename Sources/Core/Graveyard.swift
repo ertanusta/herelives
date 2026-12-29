@@ -48,10 +48,10 @@ enum Graveyard {
     private static func join(_ a: Project, _ b: Project) -> Project {
         var one = a.lastCommit >= b.lastCommit ? a : b
         let other = a.lastCommit >= b.lastCommit ? b : a
-        // Without a folder, it is the copy on GitHub.
-        if let hub = [a, b].first(where: { $0.path == nil }) {
+        // The copy on GitHub names the project, also after it has been joined with a clone.
+        if let hub = [a, b].first(where: { $0.githubWords != nil }) {
             one.name = hub.name
-            one.wordsAreUnpublished = one.path != nil && one.lastWords != hub.lastWords
+            one.githubWords = hub.githubWords
         }
         one.path = one.path ?? other.path
         one.isPublic = a.isPublic || b.isPublic
